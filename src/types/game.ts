@@ -37,6 +37,15 @@ export interface Prestamo {
     montoPorTurno: number;
 }
 
+/** Snapshot serializable de GameState para persistencia (p. ej. Supabase jsonb). */
+export interface GameStateSnapshot {
+    jugadores: Jugador[];
+    jugadorActualIndex: number;
+    propiedades: Propiedad[];
+    prestamos: Prestamo[];
+    turno: number;
+}
+
 export type TipoCasilla = 'propiedad' | 'suerte' | 'caja_comunidad' | 'banco' | 'salida' | 'carcel' | 'go_to_jail' | 'free_parking' | 'impuesto' | 'estacion' | 'servicio';
 
 export interface Casilla {

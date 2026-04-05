@@ -9,6 +9,7 @@ import { MainScene } from './scenes/MainScene';
 import { BankScene } from './scenes/BankScene';
 import { SeleccionJugadores } from './scenes/SeleccionJugadores';
 import { Configuracion } from './scenes/Configuracion';
+import { CloudCargarScene } from './scenes/CloudCargarScene';
 
 //  Find out more information about the Game Config at:
 //  https://docs.phaser.io/api-documentation/typedef/types-core#gameconfig
@@ -31,6 +32,7 @@ const config: Phaser.Types.Core.GameConfig = {
         MainMenu,
         SeleccionJugadores,
         Configuracion,
+        CloudCargarScene,
         BankMonopoly,
         MainScene,
         BankScene,

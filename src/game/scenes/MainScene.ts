@@ -1,5 +1,8 @@
 import { Scene } from 'phaser';
 import type { Casilla, TipoCasilla } from '../../types/game';
+import { getSupabaseClient, isSupabaseConfigured } from '../../lib/supabaseClient';
+import { REGISTRY_KEY_CLOUD_PARTIDA_ID, REGISTRY_KEY_CLOUD_SHARE_TOKEN } from '../persistence/registryKeys';
+import { crearPartidaEnSupabase, guardarPartidaEnSupabase } from '../persistence/supabasePartidas';
 import { GameState, REGISTRY_KEY_GAME_STATE } from '../state';
 import { getTitleDeed } from '../data/titleDeeds';
 
@@ -199,6 +202,14 @@ export class MainScene extends Scene {
             .setInteractive({ useHandCursor: true })
             .on('pointerdown', () => this.scene.launch('BankScene'));
 
+        this.add
+            .text(ANCHO - 120, ALTO / 2 + 44, 'Guardar nube', { fontSize: '16px', color: '#a8e6cf' })
+            .setOrigin(0.5)
+            .setInteractive({ useHandCursor: true })
+            .on('pointerdown', () => void this.guardarEnNube())
+            .on('pointerover', (t: Phaser.GameObjects.Text) => t.setStyle({ color: '#fff' }))
+            .on('pointerout', (t: Phaser.GameObjects.Text) => t.setStyle({ color: '#a8e6cf' }));
+
         this.crearHUD();
 
         const btnVolver = this.add
@@ -207,6 +218,46 @@ export class MainScene extends Scene {
             .on('pointerdown', () => this.scene.start('MainMenu'))
             .on('pointerover', () => btnVolver.setStyle({ color: '#fff' }))
             .on('pointerout', () => btnVolver.setStyle({ color: '#aaa' }));
+    }
+
+    private async guardarEnNube() {
+        if (!isSupabaseConfigured()) {
+            window.alert(
+                'Configura VITE_SUPABASE_URL y VITE_SUPABASE_ANON_KEY en .env para guardar en la nube.'
+            );
+            return;
+        }
+        const client = getSupabaseClient();
+        if (!client) {
+            window.alert('No se pudo inicializar el cliente de Supabase.');
+            return;
+        }
+        const state = this.registry.get(REGISTRY_KEY_GAME_STATE) as GameState | undefined;
+        if (!state) {
+            window.alert('No hay estado de partida.');
+            return;
+        }
+        const id = this.registry.get(REGISTRY_KEY_CLOUD_PARTIDA_ID) as string | undefined;
+        const token = this.registry.get(REGISTRY_KEY_CLOUD_SHARE_TOKEN) as string | undefined;
+        if (id && token) {
+            const res = await guardarPartidaEnSupabase(client, id, token, state);
+            if (!res.ok) {
+                window.alert(res.mensaje);
+                return;
+            }
+            window.alert('Partida guardada en la nube.');
+            return;
+        }
+        const creado = await crearPartidaEnSupabase(client, state, null);
+        if (!creado.ok) {
+            window.alert(creado.mensaje);
+            return;
+        }
+        this.registry.set(REGISTRY_KEY_CLOUD_PARTIDA_ID, creado.data.id);
+        this.registry.set(REGISTRY_KEY_CLOUD_SHARE_TOKEN, creado.data.shareToken);
+        window.alert(
+            `Primera copia en la nube creada.\n\nID:\n${creado.data.id}\n\nToken:\n${creado.data.shareToken}\n\nGuárdalos para cargar después.`
+        );
     }
 
     private crearHUD() {

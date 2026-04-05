@@ -1,4 +1,4 @@
-import type { Jugador, Propiedad, Saldo, Prestamo } from '../types/game';
+import type { GameStateSnapshot, Jugador, Propiedad, Prestamo } from '../types/game';
 
 const MONEDA = 'M$';
 
@@ -136,6 +136,26 @@ export class GameState {
                 casillaActual: 0
             });
         }
+    }
+
+    toSnapshot(): GameStateSnapshot {
+        return {
+            jugadores: structuredClone(this.jugadores),
+            jugadorActualIndex: this.jugadorActualIndex,
+            propiedades: structuredClone(this.propiedades),
+            prestamos: structuredClone(this.prestamos),
+            turno: this.turno
+        };
+    }
+
+    static fromSnapshot(s: GameStateSnapshot): GameState {
+        const g = Object.create(GameState.prototype) as GameState;
+        g.jugadores = structuredClone(s.jugadores);
+        g.jugadorActualIndex = s.jugadorActualIndex;
+        g.propiedades = structuredClone(s.propiedades);
+        g.prestamos = structuredClone(s.prestamos);
+        g.turno = s.turno;
+        return g;
     }
 }
 
